@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camera Link — captura de foto</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui,sans-serif;background:#f5f5f5;color:#222;margin:0;padding:24px}main{max-width:480px;margin:30px auto;background:white;padding:24px;border-radius:16px}button,a{display:block;width:100%;padding:14px;margin:12px 0;border-radius:10px;text-align:center;font:inherit}button{background:#222;color:white;border:0;cursor:pointer}button:disabled{opacity:.5}a{color:#222}video,img{width:100%;border-radius:12px;background:#eee} [hidden]{display:none!important}#status{min-height:1.5em}
+</style>
+</head>
+<body><main>
+<h1>Capturar foto</h1>
+<p>Ao tocar no botão e autorizar a câmera, uma foto será tirada assim que ela estiver pronta. Você poderá conferir a imagem e decidir se deseja salvá-la no seu próprio dispositivo. Nenhuma imagem será enviada a um servidor.</p>
+<button id="start">Autorizar câmera e tirar foto</button>
+<p id="status" role="status" aria-live="polite"></p>
+<video id="video" autoplay muted playsinline hidden></video>
+<img id="preview" alt="Prévia da fotografia capturada" hidden>
+<div id="actions" hidden>
+<a id="save" download="camera-link.jpg">Salvar foto no dispositivo</a>
+<button id="again">Descartar e tirar outra foto</button>
+</div>
+<a href="https://www.instagram.com/">Continuar para o Instagram</a>
+<canvas id="canvas" hidden></canvas>
+</main>
+<script>
+const start=document.getElementById('start'), video=document.getElementById('video'), canvas=document.getElementById('canvas'), preview=document.getElementById('preview'), actions=document.getElementById('actions'), status=document.getElementById('status'), save=document.getElementById('save');
+let stream=null, photoUrl=null;
+function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;video.hidden=true;}
+function clearPhoto(){if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=null;}preview.removeAttribute('src');preview.hidden=true;actions.hidden=true;save.removeAttribute('href');canvas.width=canvas.height=0;}
+function waitFrame(){return new Promise((resolve,reject)=>{let id;const timer=setTimeout(()=>{cancelAnimationFrame(id);reject(new Error('A câmera não ficou pronta.'));},10000);function check(){if(video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0){clearTimeout(timer);resolve();}else{id=requestAnimationFrame(check);}}check();});}
+async function capture(){start.disabled=true;clearPhoto();status.textContent='Aguardando autorização da câmera…';try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('A câmera requer um navegador compatível e HTTPS.');stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});video.srcObject=stream;video.hidden=false;status.textContent='Preparando a foto…';await video.play();await waitFrame();canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);stop();const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));if(!blob)throw new Error('Não foi possível criar a foto.');photoUrl=URL.createObjectURL(blob);preview.src=photoUrl;preview.hidden=false;save.href=photoUrl;actions.hidden=false;status.textContent='Foto capturada. Confira antes de salvar.';}catch(e){status.textContent=e.name==='NotAllowedError'?'Permissão da câmera não concedida.':(e.message||'Não foi possível abrir a câmera.');}finally{stop();start.disabled=false;}}
+start.addEventListener('click',capture);
+document.getElementById('again').addEventListener('click',capture);
+window.addEventListener('pagehide',()=>{stop();clearPhoto();});
+</script>
+</body></html>
