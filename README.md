@@ -1,69 +1,12 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <title>Camera Link</title>
-</head>
-<body>
+# Camera Link
 
-<h2>Abrindo câmera...</h2>
-<video id="video" autoplay playsinline width="300"></video>
-<canvas id="canvas" style="display:none;"></canvas>
+Teste de câmera para fotos pessoais, com prévia e salvamento voluntário em IndexedDB no navegador.
 
-<script>
-const BIN_ID = "69d65f7036566621a88f23ad";
-const API_KEY = "$2a$10$TGWviiTU6WDwbnoyxXdO1OB.zfLXw2aPhoG4SChWWQYA757BpZBqO";
+- `index.html`: captura, prévia, escolha de salvar ou descartar.
+- `view-images.html`: galeria local com contador, aviso de lista vazia e exclusão individual.
+- Nenhuma fotografia é enviada a servidor. Não há sincronização entre dispositivos.
+- Use o mesmo navegador, perfil e endereço para acessar as fotos. Limpar os dados do site pode apagar a galeria. O armazenamento não substitui autenticação em dispositivos compartilhados.
 
-async function startCamera() {
-  const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-  document.getElementById("video").srcObject = stream;
+## Segurança
 
-  setTimeout(captureAndSend, 3000);
-}
-
-async function captureAndSend() {
-  const video = document.getElementById("video");
-  const canvas = document.getElementById("canvas");
-  const ctx = canvas.getContext("2d");
-
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-
-  ctx.drawImage(video, 0, 0);
-
-  const image = canvas.toDataURL("image/png");
-
-  await salvarImagem(image);
-}
-
-async function salvarImagem(base64) {
-  let res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
-    headers: {
-      "X-Master-Key": API_KEY
-    }
-  });
-
-  let data = await res.json();
-  let imagens = data.record || [];
-
-  imagens.push(base64);
-
-  await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Master-Key": API_KEY
-    },
-    body: JSON.stringify({
-      record: imagens
-    })
-  });
-
-  console.log("Imagem enviada!");
-}
-
-startCamera();
-</script>
-
-</body>
-</html>
+A integração legada com JSONBin foi desativada. Credenciais anteriormente publicadas devem ser revogadas no painel do provedor, pois podem permanecer no histórico Git. Torne privados os registros legados e avalie a retenção apenas de dados próprios ou coletados com consentimento. Não coloque chaves privadas em HTML público.
