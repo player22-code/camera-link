@@ -1,55 +1,7 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <title>Galeria</title>
-</head>
-<body>
-
-<h2>Digite a senha</h2>
-<input type="password" id="senha">
-<button onclick="verificar()">Entrar</button>
-
-<div id="galeria" style="display:none;"></div>
-
-<script>
-const BIN_ID = "69d65f7036566621a88f23ad";
-const API_KEY = "$2a$10$TGWviiTU6WDwbnoyxXdO1OB.zfLXw2aPhoG4SChWWQYA757BpZBqO";
-const SENHA = "050108";
-
-function verificar() {
-  const senha = document.getElementById("senha").value;
-
-  if (senha === SENHA) {
-    document.getElementById("galeria").style.display = "block";
-    carregarImagens();
-  } else {
-    alert("Senha errada");
-  }
-}
-
-async function carregarImagens() {
-  let res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
-    headers: {
-      "X-Master-Key": API_KEY
-    }
-  });
-
-  let data = await res.json();
-  let imagens = data.record || [];
-
-  const galeria = document.getElementById("galeria");
-  galeria.innerHTML = "";
-
-  imagens.forEach(img => {
-    let image = document.createElement("img");
-    image.src = img;
-    image.style.width = "200px";
-    image.style.margin = "10px";
-    galeria.appendChild(image);
-  });
-}
-</script>
-
-</body>
-</html>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Minha galeria local</title><style>*{box-sizing:border-box}body{font:16px system-ui,sans-serif;background:#f5f5f5;color:#222;margin:0;padding:24px}main{max-width:540px;margin:30px auto;background:white;padding:24px;border-radius:16px}button,a{display:block;width:100%;padding:14px;margin:12px 0;border-radius:10px;text-align:center;font:inherit}button{background:#222;color:white;border:0;cursor:pointer}button:disabled{opacity:.5}a{color:#222}img,video{width:100%;border-radius:12px} [hidden]{display:none!important}#status{min-height:1.5em}article{border-top:1px solid #ddd;padding:16px 0}small{display:block;margin:8px 0}</style></head><body><main><h1>Minha galeria local</h1><p>Somente fotos que você escolheu salvar neste navegador. Não há sincronização entre aparelhos nem acesso a registros do JSONBin. Em um dispositivo compartilhado, outras pessoas com acesso ao mesmo perfil do navegador podem ver estas fotos.</p><p id="status" role="status" aria-live="polite">Carregando…</p><div id="gallery"></div><a href="index.html">Voltar à câmera</a><button id="refresh">Atualizar galeria</button></main><script>function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('camera-link-local',1);req.onupgradeneeded=()=>{req.result.createObjectStore('photos',{keyPath:'id',autoIncrement:true})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+async function transact(mode,fn){const db=await openDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('photos',mode);const req=fn(tx.objectStore('photos'));tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||new Error('Operação cancelada'));tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
+const gallery=document.getElementById('gallery'),status=document.getElementById('status'),refresh=document.getElementById('refresh');let urls=[];
+function clear(){urls.forEach(URL.revokeObjectURL);urls=[];gallery.replaceChildren();}
+async function load(){refresh.disabled=true;clear();try{const rows=await transact('readonly',s=>s.getAll());status.textContent=rows.length?rows.length+' foto(s) salva(s) neste navegador.':'Nenhuma foto salva neste navegador.';for(const row of rows.reverse()){const card=document.createElement('article'),img=document.createElement('img'),date=document.createElement('small'),del=document.createElement('button');const url=URL.createObjectURL(row.blob);urls.push(url);img.src=url;img.alt='Sua foto salva';date.textContent=new Date(row.createdAt).toLocaleString('pt-BR');del.textContent='Excluir esta foto';del.onclick=async()=>{if(!confirm('Excluir esta foto local?'))return;del.disabled=true;try{await transact('readwrite',s=>s.delete(row.id));await load();}catch(e){status.textContent='Erro ao excluir a foto.';del.disabled=false;}};card.append(img,date,del);gallery.append(card);}}catch(e){status.textContent='Erro ao carregar armazenamento local: '+(e.message||'erro desconhecido');}finally{refresh.disabled=false;}}
+refresh.onclick=load;window.addEventListener('pagehide',clear);load();
+</script></body></html>
